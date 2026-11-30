@@ -11,6 +11,7 @@ import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 
 import lostandfound.repository.ItemRepository;
+import lostandfound.repository.MySqlUserRepository;
 import lostandfound.repository.UserRepository;
 import lostandfound.service.FoundItemService;
 import lostandfound.service.LoginService;
@@ -30,7 +31,7 @@ public class MainFrame extends JFrame {
         // Shared repository for all three features
         repository = new ItemRepository();
         
-        UserRepository users = new UserRepository();
+        UserRepository users = new MySqlUserRepository();
         
         RegistrationService registrationService = new RegistrationService(users);
         
