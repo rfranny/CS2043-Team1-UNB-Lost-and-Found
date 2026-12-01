@@ -4,9 +4,21 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.List;
 
-import javax.swing.*;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
 import lostandfound.model.ItemCategory;
@@ -26,7 +38,7 @@ public class BrowseReportsPanel extends JPanel {
     private final JComboBox<String> categoryFilter;
     private final DefaultTableModel tableModel;
     private final JTable reportTable;
-    private final JTextArea detailsArea;
+    private final JLabel browseMessage = new JLabel();
     
 
     public BrowseReportsPanel(ItemRepository repository) {
@@ -75,23 +87,22 @@ public class BrowseReportsPanel extends JPanel {
         add(new JScrollPane(reportTable), BorderLayout.CENTER);
 
         // Details of the selected report
-        detailsArea = new JTextArea(6, 20);
-        detailsArea.setEditable(false);
-        detailsArea.setLineWrap(true);
-        detailsArea.setWrapStyleWord(true);
-
-        JScrollPane detailsScroll = new JScrollPane(detailsArea);
-        detailsScroll.setBorder(BorderFactory.createTitledBorder("Details"));
-        add(detailsScroll, BorderLayout.SOUTH);
+        add(browseMessage, BorderLayout.SOUTH);
 
         typeFilter.addActionListener(e -> refreshReports());
         categoryFilter.addActionListener(e -> refreshReports());
         searchButton.addActionListener(e -> refreshReports());
         searchField.addActionListener(e -> refreshReports());
         refreshButton.addActionListener(e -> refreshReports());
-        reportTable.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                showSelectedDetails();
+        reportTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                int row = reportTable.rowAtPoint(event.getPoint());
+
+                if (SwingUtilities.isLeftMouseButton(event)
+                        && event.getClickCount() == 1 && row >= 0) {
+                    showReportDetails(row);
+                }
             }
         });
 
@@ -135,9 +146,9 @@ public class BrowseReportsPanel extends JPanel {
             });
         }
 
-        detailsArea.setText(reports.isEmpty()
-            ? "No reports to show."
-            : "Select a report to see its details.");
+        browseMessage.setText(reports.isEmpty()
+                ? "No reports to show."
+                : "Click a report to view its details.");
     }
 
     private ReportType selectedType() {
@@ -154,33 +165,41 @@ public class BrowseReportsPanel extends JPanel {
         return null;
     }
 
-    private void showSelectedDetails() {
-        int row = reportTable.getSelectedRow();
-
-        if (row < 0) {
-            return;
-        }
-
-        int id = (Integer) tableModel.getValueAt(row, 0);
+    private void showReportDetails(int viewRow) {
+        int modelRow = reportTable.convertRowIndexToModel(viewRow);
+        int id = (Integer) tableModel.getValueAt(modelRow, 0);
         ItemReport report = service.getReport(id);
 
         if (report == null) {
+            JOptionPane.showMessageDialog(this, "This report is no longer available.");
+            refreshReports();
             return;
         }
 
         String description = report.getDescription().isBlank()
-            ? "(none)"
-            : report.getDescription();
+                ? "No description provided."
+                : report.getDescription();
 
-        detailsArea.setText(
-            "Report ID: " + report.getId()
-                + "\nItem: " + report.getName()
-                + "\nType: " + report.getType()
-                + "\nStatus: " + report.getStatus()
+        JTextArea details = new JTextArea(10, 32);
+        details.setEditable(false);
+        details.setLineWrap(true);
+        details.setWrapStyleWord(true);
+        details.setText(
+                report.getName() + "  ·  " + report.getStatus()
+                + "\n\nType: " + report.getType()
+                + "\nCategory: " + report.getCategory()
                 + "\nLocation: " + report.getLocation()
                 + "\nDate: " + report.getDate()
-                + "\nDescription: " + description
+                + "\n\nDescription:\n" + description
         );
-        detailsArea.setCaretPosition(0);
+        details.setCaretPosition(0);
+
+        JOptionPane.showMessageDialog(
+                this,
+                new JScrollPane(details),
+                "Report details",
+                JOptionPane.PLAIN_MESSAGE
+        );
     }
+    
 }
