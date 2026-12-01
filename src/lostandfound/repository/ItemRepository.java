@@ -97,4 +97,22 @@ public class ItemRepository {
         return false;
     }
     
+    public boolean updateReport(ItemReport edited, int currentUserId) {
+        if (edited.getOwnerId() != currentUserId) {
+            return false;
+        }
+
+        for (int i = 0; i < reports.size(); i++) {
+            ItemReport existing = reports.get(i);
+
+            if (existing.getId() == edited.getId()
+                    && existing.getOwnerId() == currentUserId) {
+                reports.set(i, edited);
+                return true;
+            }
+        }
+
+        return false;
+    }
+    
 }

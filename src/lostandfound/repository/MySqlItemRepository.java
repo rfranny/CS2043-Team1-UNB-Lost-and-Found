@@ -139,4 +139,33 @@ public class MySqlItemRepository extends ItemRepository {
         }
     }
     
+    @Override
+    public boolean updateReport(ItemReport edited, int currentUserId) {
+        if (edited.getOwnerId() != currentUserId) {
+            return false;
+        }
+
+        String sql = "UPDATE reports SET name = ?, description = ?, location = ?, "
+                   + "report_date = ?, report_type = ?, category = ?, status = ? "
+                   + "WHERE id = ? AND owner_id = ?";
+
+        try (Connection connection = MySqlUserRepository.connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, edited.getName());
+            statement.setString(2, edited.getDescription());
+            statement.setString(3, edited.getLocation());
+            statement.setDate(4, Date.valueOf(edited.getDate()));
+            statement.setString(5, edited.getType().name());
+            statement.setString(6, edited.getCategory().name());
+            statement.setString(7, edited.getStatus().name());
+            statement.setInt(8, edited.getId());
+            statement.setInt(9, currentUserId);
+
+            return statement.executeUpdate() == 1;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Could not save changes to the report.", ex);
+        }
+    }
+    
 }
