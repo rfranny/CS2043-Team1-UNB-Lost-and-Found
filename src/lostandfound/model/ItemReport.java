@@ -11,12 +11,18 @@ public class ItemReport {
     private final LocalDate date;
     private final ReportType type;
     private final ItemCategory category;
+    private final int ownerId;
+    private final ReportStatus status;
 
     public ItemReport(int id, String name, String description, String location, LocalDate date, ReportType type) {
     	this(id, name, description, location, date, type, ItemCategory.OTHER);
     }
 
     public ItemReport(int id, String name, String description, String location, LocalDate date, ReportType type, ItemCategory category) {
+    	this(id, name, description, location, date, type, category, 0, ReportStatus.OPEN);
+    }
+
+    public ItemReport(int id, String name, String description, String location, LocalDate date, ReportType type, ItemCategory category, int ownerId, ReportStatus status) {
     	this.id = id;
     	this.name = name;
     	this.description = description;
@@ -24,6 +30,8 @@ public class ItemReport {
     	this.date = date;
     	this.type = type;
     	this.category = category;
+    	this.ownerId = ownerId;
+    	this.status = status;
     }
 
     public int getId() {
@@ -52,6 +60,21 @@ public class ItemReport {
     
     public ItemCategory getCategory() {
         return category;
+    }
+    
+    public int getOwnerId() {
+        return ownerId;
+    }
+
+    public ReportStatus getStatus() {
+        return status;
+    }
+    
+    public ItemReport withId(int assignedId) {
+        return new ItemReport(
+            assignedId, name, description, location, date,
+            type, category, ownerId, status
+        );
     }
     
 }

@@ -15,7 +15,7 @@ public class MySqlUserRepository extends UserRepository {
     private static final String URL =
             "jdbc:mysql://localhost:3306/unb_lost_and_found";
 
-    private Connection connect() throws SQLException {
+    static Connection connect() throws SQLException {
         String password = System.getenv("LOSTFOUND_DB_PASSWORD");
 
         if (password == null || password.isEmpty()) {
@@ -53,7 +53,7 @@ public class MySqlUserRepository extends UserRepository {
 
     @Override
     public User findByEmail(String email) {
-        String sql = "SELECT name, email, salt, password_hash "
+        String sql = "SELECT id, name, email, salt, password_hash "
                    + "FROM users WHERE email = ?";
 
         try (Connection connection = connect();
@@ -72,7 +72,7 @@ public class MySqlUserRepository extends UserRepository {
 
     @Override
     public List<User> findAll() {
-        String sql = "SELECT name, email, salt, password_hash FROM users ORDER BY id";
+        String sql = "SELECT id, name, email, salt, password_hash FROM users ORDER BY id";
         List<User> users = new ArrayList<>();
 
         try (Connection connection = connect();
@@ -107,6 +107,7 @@ public class MySqlUserRepository extends UserRepository {
 
     private User readUser(ResultSet result) throws SQLException {
         return new User(
+        		result.getInt("id"),
                 result.getString("name"),
                 result.getString("email"),
                 result.getString("salt"),

@@ -1,0 +1,102 @@
+package lostandfound.repository;
+
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+
+import lostandfound.model.ItemCategory;
+import lostandfound.model.ItemReport;
+import lostandfound.model.ReportStatus;
+import lostandfound.model.ReportType;
+
+public class MySqlItemRepository extends ItemRepository {
+
+    private static final String SELECT_REPORTS =
+            "SELECT id, owner_id, name, description, location, report_date, "
+          + "report_type, category, status FROM reports";
+
+    @Override
+    public ItemReport saveNew(ItemReport draft) {
+        String sql = "INSERT INTO reports "
+                   + "(owner_id, name, description, location, report_date, "
+                   + "report_type, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+        try (Connection connection = MySqlUserRepository.connect();
+             PreparedStatement statement = connection.prepareStatement(
+                     sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            statement.setInt(1, draft.getOwnerId());
+            statement.setString(2, draft.getName());
+            statement.setString(3, draft.getDescription());
+            statement.setString(4, draft.getLocation());
+            statement.setDate(5, Date.valueOf(draft.getDate()));
+            statement.setString(6, draft.getType().name());
+            statement.setString(7, draft.getCategory().name());
+            statement.setString(8, draft.getStatus().name());
+            statement.executeUpdate();
+
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (keys.next()) {
+                    return draft.withId(keys.getInt(1));
+                }
+                throw new SQLException("MySQL did not return a report ID.");
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Could not save the report.", ex);
+        }
+    }
+
+    @Override
+    public List<ItemReport> findAll() {
+        List<ItemReport> reports = new ArrayList<>();
+        String sql = SELECT_REPORTS + " ORDER BY id";
+
+        try (Connection connection = MySqlUserRepository.connect();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+
+            while (result.next()) {
+                reports.add(readReport(result));
+            }
+            return reports;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Could not load reports.", ex);
+        }
+    }
+
+    @Override
+    public ItemReport findById(int id) {
+        String sql = SELECT_REPORTS + " WHERE id = ?";
+
+        try (Connection connection = MySqlUserRepository.connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, id);
+
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? readReport(result) : null;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Could not load report " + id, ex);
+        }
+    }
+
+    private ItemReport readReport(ResultSet result) throws SQLException {
+        return new ItemReport(
+                result.getInt("id"),
+                result.getString("name"),
+                result.getString("description"),
+                result.getString("location"),
+                result.getDate("report_date").toLocalDate(),
+                ReportType.valueOf(result.getString("report_type")),
+                ItemCategory.valueOf(result.getString("category")),
+                result.getInt("owner_id"),
+                ReportStatus.valueOf(result.getString("status"))
+        );
+    }
+}

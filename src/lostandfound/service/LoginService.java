@@ -53,4 +53,12 @@ public class LoginService {
     public void logout() {
         currentUser = null;
     }
+    
+    public int requireCurrentUserId() {
+        if (currentUser == null || currentUser.getId() <= 0) {
+            throw new IllegalStateException("A signed-in user with a database ID is required.");
+        }
+        return currentUser.getId();
+    }
+    
 }

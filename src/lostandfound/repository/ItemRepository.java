@@ -65,4 +65,10 @@ public class ItemRepository {
         return maxId + 1;
     }
     
+    public ItemReport saveNew(ItemReport draft) {
+        ItemReport saved = draft.withId(getNextId());
+        save(saved);
+        return saved;
+    }
+    
 }

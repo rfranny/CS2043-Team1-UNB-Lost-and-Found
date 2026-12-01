@@ -1,4 +1,3 @@
-
 package lostandfound.ui;
 
 import java.awt.BorderLayout;
@@ -11,6 +10,7 @@ import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 
 import lostandfound.repository.ItemRepository;
+import lostandfound.repository.MySqlItemRepository;
 import lostandfound.repository.MySqlUserRepository;
 import lostandfound.repository.UserRepository;
 import lostandfound.service.FoundItemService;
@@ -29,7 +29,7 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
 
         // Shared repository for all three features
-        repository = new ItemRepository();
+        repository = new MySqlItemRepository();
         
         UserRepository users = new MySqlUserRepository();
         
@@ -37,9 +37,9 @@ public class MainFrame extends JFrame {
         
         LoginService loginService = new LoginService(users);
 
-        LostItemService lostItemService = new LostItemService(repository);
+        LostItemService lostItemService = new LostItemService(repository, loginService::requireCurrentUserId);
 
-        FoundItemService foundItemService = new FoundItemService(repository);
+        FoundItemService foundItemService = new FoundItemService(repository, loginService::requireCurrentUserId);
 
         JTabbedPane tabs = new JTabbedPane();
 
