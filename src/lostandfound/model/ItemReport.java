@@ -77,4 +77,11 @@ public class ItemReport {
         );
     }
     
+    public ItemReport withStatus(ReportStatus newStatus) {
+        return new ItemReport(
+            id, name, description, location, date,
+            type, category, ownerId, newStatus
+        );
+    }
+    
 }

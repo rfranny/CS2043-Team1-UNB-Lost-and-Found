@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import lostandfound.model.ItemReport;
+import lostandfound.model.ReportStatus;
 
 public class ItemRepository {
 
@@ -35,6 +36,18 @@ public class ItemRepository {
     // Get all reports
     public List<ItemReport> findAll() {
         return new ArrayList<>(reports);
+    }
+    
+    public List<ItemReport> findByOwnerId(int ownerId) {
+        List<ItemReport> ownedReports = new ArrayList<>();
+
+        for (ItemReport report : reports) {
+            if (report.getOwnerId() == ownerId) {
+                ownedReports.add(report);
+            }
+        }
+
+        return ownedReports;
     }
 
     // Find a report by its ID
@@ -69,6 +82,19 @@ public class ItemRepository {
         ItemReport saved = draft.withId(getNextId());
         save(saved);
         return saved;
+    }
+    
+    public boolean updateStatus(int reportId, int ownerId, ReportStatus newStatus) {
+        for (int i = 0; i < reports.size(); i++) {
+            ItemReport report = reports.get(i);
+
+            if (report.getId() == reportId && report.getOwnerId() == ownerId) {
+                reports.set(i, report.withStatus(newStatus));
+                return true;
+            }
+        }
+
+        return false;
     }
     
 }

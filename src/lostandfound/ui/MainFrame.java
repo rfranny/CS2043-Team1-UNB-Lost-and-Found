@@ -60,6 +60,16 @@ public class MainFrame extends JFrame {
             "Browse Reports",
             new BrowseReportsPanel(repository)
         );
+        
+        MyReportsPanel myReportsPanel = new MyReportsPanel(repository, loginService::requireCurrentUserId);
+        tabs.addTab("My Reports", myReportsPanel);
+
+        tabs.addChangeListener(event -> {
+            if (tabs.getSelectedComponent() == myReportsPanel
+                    && loginService.isLoggedIn()) {
+                myReportsPanel.refreshReports(loginService.requireCurrentUserId());
+            }
+        });
 
         CardLayout layout = new CardLayout();
         JPanel screens = new JPanel(layout);

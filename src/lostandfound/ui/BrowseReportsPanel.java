@@ -61,7 +61,7 @@ public class BrowseReportsPanel extends JPanel {
 
         // Table of reports
         tableModel = new DefaultTableModel(
-            new String[] {"ID", "Item Name", "Type", "Location", "Category"}, 0
+            new String[] {"ID", "Item Name", "Type", "Location", "Category", "Status"}, 0
         ) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -130,7 +130,8 @@ public class BrowseReportsPanel extends JPanel {
                 report.getName(),
                 report.getType(),
                 report.getLocation(),
-                report.getCategory()
+                report.getCategory(),
+                report.getStatus()
             });
         }
 
@@ -175,6 +176,7 @@ public class BrowseReportsPanel extends JPanel {
             "Report ID: " + report.getId()
                 + "\nItem: " + report.getName()
                 + "\nType: " + report.getType()
+                + "\nStatus: " + report.getStatus()
                 + "\nLocation: " + report.getLocation()
                 + "\nDate: " + report.getDate()
                 + "\nDescription: " + description
