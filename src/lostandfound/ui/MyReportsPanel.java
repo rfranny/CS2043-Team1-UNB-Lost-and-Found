@@ -75,6 +75,10 @@ public class MyReportsPanel extends JPanel {
 
                 JPopupMenu menu = new JPopupMenu();
                 menu.add("Edit report").addActionListener(e -> editReport(reportId));
+                
+                String itemName = (String) tableModel.getValueAt(modelRow, 1);
+                menu.add("Delete report").addActionListener(e -> deleteReport(reportId, itemName));
+                
                 menu.show(table, event.getX(), event.getY());
             }
         });
@@ -190,6 +194,48 @@ public class MyReportsPanel extends JPanel {
             } catch (IllegalStateException ex) {
                 JOptionPane.showMessageDialog(this, "Could not save. Check the database connection.");
             }
+        }
+    }
+    
+    private void deleteReport(int reportId, String itemName) {
+        String[] options = {"Cancel", "Delete"};
+
+        int choice = JOptionPane.showOptionDialog(
+                this,
+                "Delete \"" + itemName + "\"? This cannot be undone.",
+                "Delete report",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.WARNING_MESSAGE,
+                null,
+                options,
+                options[0]
+        );
+
+        if (choice != 1) {
+            return;
+        }
+
+        int ownerId = currentUserId.getAsInt();
+        boolean deleted;
+
+        try {
+            deleted = repository.deleteReport(reportId, ownerId);
+        } catch (IllegalStateException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Could not delete the report. Check the database connection and permissions.",
+                    "Delete unavailable",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            return;
+        }
+
+        refreshReports(ownerId);
+
+        if (deleted) {
+            JOptionPane.showMessageDialog(this, "Report deleted.");
+        } else {
+            JOptionPane.showMessageDialog(this, "That report is no longer available to delete.");
         }
     }
     

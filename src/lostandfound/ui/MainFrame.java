@@ -64,7 +64,7 @@ public class MainFrame extends JFrame {
         homeButton.addActionListener(event -> pageLayout.show(pages, "browse"));
 
         // Left dropdown: create a report.
-        JButton addButton = new JButton("+ Report Item ▾");
+        JButton addButton = new JButton("+");
         JPopupMenu addMenu = new JPopupMenu();
 
         addMenu.add("Report Lost Item").addActionListener(
