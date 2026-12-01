@@ -76,6 +76,14 @@ public class LoginPanel extends JPanel {
                 JOptionPane.ERROR_MESSAGE
             );
 
+        } catch (IllegalStateException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Could not reach the database. Check that MySQL is running, then try again.",
+                    "Login unavailable",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            
         } finally {
             Arrays.fill(password, '\0');
         }
