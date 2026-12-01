@@ -2,8 +2,7 @@ package lostandfound.ui;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
+import java.awt.event.HierarchyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
@@ -106,15 +105,15 @@ public class BrowseReportsPanel extends JPanel {
             }
         });
 
-        // Reload whenever this panel becomes visible (e.g. its tab is selected)
-        addComponentListener(new ComponentAdapter() {
-            @Override
-            public void componentShown(ComponentEvent e) {
+        addHierarchyListener(event -> {
+            boolean visibilityChanged =
+                    (event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0;
+
+            if (visibilityChanged && isShowing()) {
                 refreshReports();
             }
         });
-
-        refreshReports();
+        
     }
 
     // Rereads the shared repository so newly submitted reports appear
@@ -127,11 +126,20 @@ public class BrowseReportsPanel extends JPanel {
     	    category = ItemCategory.valueOf(selection);
     	}
 
-    	List<ItemReport> reports = service.searchReports(
-    	    searchField.getText(),
-    	    selectedType(),
-    	    category
-    	);
+    	List<ItemReport> reports;
+
+    	try {
+    	    reports = service.searchReports(
+    	            searchField.getText(),
+    	            selectedType(),
+    	            category
+    	    );
+    	} catch (IllegalStateException ex) {
+    	    browseMessage.setText(
+    	            "Could not load reports. Check that MySQL is running, then click Refresh."
+    	    );
+    	    return;
+    	}
 
         tableModel.setRowCount(0);
 
