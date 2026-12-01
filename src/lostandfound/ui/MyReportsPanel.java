@@ -1,20 +1,31 @@
 package lostandfound.ui;
 
 import java.awt.BorderLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.function.IntSupplier;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
+import lostandfound.model.ItemCategory;
 import lostandfound.model.ItemReport;
 import lostandfound.model.ReportStatus;
+import lostandfound.model.ReportType;
 import lostandfound.repository.ItemRepository;
 
 public class MyReportsPanel extends JPanel {
@@ -30,7 +41,7 @@ public class MyReportsPanel extends JPanel {
         this.repository = repository;
         this.currentUserId = currentUserId;
 
-        String[] columns = {"ID", "Item", "Type", "Location", "Date", "Status"};
+        String[] columns = {"ID", "Item", "Type", "Location", "Date", "Status", "Actions"};
 
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
@@ -41,6 +52,33 @@ public class MyReportsPanel extends JPanel {
 
         table = new JTable(tableModel);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        
+        int actionsColumn = table.getColumnCount() - 1;
+        table.getColumnModel().getColumn(actionsColumn).setMaxWidth(65);
+
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                int row = table.rowAtPoint(event.getPoint());
+                int column = table.columnAtPoint(event.getPoint());
+
+                if (!SwingUtilities.isLeftMouseButton(event)
+                        || event.getClickCount() != 1
+                        || row < 0 || column < 0
+                        || table.convertColumnIndexToModel(column) != actionsColumn) {
+                    return;
+                }
+
+                table.setRowSelectionInterval(row, row);
+                int modelRow = table.convertRowIndexToModel(row);
+                int reportId = (Integer) tableModel.getValueAt(modelRow, 0);
+
+                JPopupMenu menu = new JPopupMenu();
+                menu.add("Edit report").addActionListener(e -> editReport(reportId));
+                menu.show(table, event.getX(), event.getY());
+            }
+        });
+        
         table.setFillsViewportHeight(true);
 
         message = new JLabel();
@@ -59,6 +97,100 @@ public class MyReportsPanel extends JPanel {
         updateButton.addActionListener(event ->
             updateSelectedStatus((ReportStatus) statusBox.getSelectedItem())
         );
+    }
+    
+    private void editReport(int reportId) {
+        int ownerId = currentUserId.getAsInt();
+        ItemReport original;
+
+        try {
+            original = repository.findById(reportId);
+        } catch (IllegalStateException ex) {
+            message.setText("Could not load this report. Check the database connection.");
+            return;
+        }
+
+        if (original == null || original.getOwnerId() != ownerId) {
+            refreshReports(ownerId);
+            message.setText("This report is no longer available to edit.");
+            return;
+        }
+
+        JTextField name = new JTextField(original.getName(), 24);
+        JTextField location = new JTextField(original.getLocation(), 24);
+        JTextField date = new JTextField(original.getDate().toString(), 12);
+
+        JTextArea description = new JTextArea(original.getDescription(), 4, 24);
+        description.setLineWrap(true);
+        description.setWrapStyleWord(true);
+
+        JComboBox<ReportType> type = new JComboBox<>(ReportType.values());
+        type.setSelectedItem(original.getType());
+
+        JComboBox<ItemCategory> category = new JComboBox<>(ItemCategory.values());
+        category.setSelectedItem(original.getCategory());
+
+        JComboBox<ReportStatus> status = new JComboBox<>(ReportStatus.values());
+        status.setSelectedItem(original.getStatus());
+
+        Object[] form = {
+            "Item name", name,
+            "Description", new JScrollPane(description),
+            "Location", location,
+            "Date (YYYY-MM-DD)", date,
+            "Type", type,
+            "Category", category,
+            "Status", status
+        };
+        String[] buttons = {"Save Changes", "Cancel"};
+
+        while (true) {
+            int choice = JOptionPane.showOptionDialog(
+                    this, form, "Edit report #" + reportId,
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                    null, buttons, buttons[0]);
+
+            if (choice != 0) {
+                return; // Cancel or closing the window leaves the report untouched.
+            }
+
+            String itemName = name.getText().trim();
+            String itemLocation = location.getText().trim();
+
+            if (itemName.isEmpty() || itemLocation.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Enter an item name and location.");
+                continue;
+            }
+
+            if (itemName.length() > 255 || itemLocation.length() > 255) {
+                JOptionPane.showMessageDialog(this, "Keep the name and location under 256 characters.");
+                continue;
+            }
+
+            try {
+                LocalDate reportDate = LocalDate.parse(date.getText().trim());
+
+                ItemReport edited = new ItemReport(
+                        reportId, itemName, description.getText().trim(),
+                        itemLocation, reportDate,
+                        (ReportType) type.getSelectedItem(),
+                        (ItemCategory) category.getSelectedItem(),
+                        ownerId, (ReportStatus) status.getSelectedItem()
+                );
+
+                boolean saved = repository.updateReport(edited, ownerId);
+                refreshReports(ownerId);
+                message.setText(saved
+                        ? "Changes saved to report #" + reportId + "."
+                        : "This report is no longer available to edit.");
+                return;
+
+            } catch (DateTimeParseException ex) {
+                JOptionPane.showMessageDialog(this, "Enter a valid date, such as 2026-12-01.");
+            } catch (IllegalStateException ex) {
+                JOptionPane.showMessageDialog(this, "Could not save. Check the database connection.");
+            }
+        }
     }
     
     private void updateSelectedStatus(ReportStatus newStatus) {
@@ -102,7 +234,8 @@ public class MyReportsPanel extends JPanel {
                     report.getType(),
                     report.getLocation(),
                     report.getDate(),
-                    report.getStatus()
+                    report.getStatus(),
+                    "..."
                 });
             }
 
