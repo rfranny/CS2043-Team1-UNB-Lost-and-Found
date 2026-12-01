@@ -68,6 +68,28 @@ public class MySqlItemRepository extends ItemRepository {
             throw new IllegalStateException("Could not load reports.", ex);
         }
     }
+    
+    @Override
+    public List<ItemReport> findByOwnerId(int ownerId) {
+        String sql = SELECT_REPORTS + " WHERE owner_id = ? ORDER BY id";
+        List<ItemReport> reports = new ArrayList<>();
+
+        try (Connection connection = MySqlUserRepository.connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, ownerId);
+
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    reports.add(readReport(result));
+                }
+            }
+
+            return reports;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Could not load this user's reports.", ex);
+        }
+    }
 
     @Override
     public ItemReport findById(int id) {
@@ -99,4 +121,22 @@ public class MySqlItemRepository extends ItemRepository {
                 ReportStatus.valueOf(result.getString("status"))
         );
     }
+    
+    @Override
+    public boolean updateStatus(int reportId, int ownerId, ReportStatus newStatus) {
+        String sql = "UPDATE reports SET status = ? WHERE id = ? AND owner_id = ?";
+
+        try (Connection connection = MySqlUserRepository.connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, newStatus.name());
+            statement.setInt(2, reportId);
+            statement.setInt(3, ownerId);
+
+            return statement.executeUpdate() == 1;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Could not update the report status.", ex);
+        }
+    }
+    
 }
