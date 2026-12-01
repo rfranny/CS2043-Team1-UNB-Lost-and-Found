@@ -115,4 +115,9 @@ public class ItemRepository {
         return false;
     }
     
+    public boolean deleteReport(int reportId, int currentUserId) {
+        return reports.removeIf(report ->
+                report.getId() == reportId && report.getOwnerId() == currentUserId);
+    }
+    
 }

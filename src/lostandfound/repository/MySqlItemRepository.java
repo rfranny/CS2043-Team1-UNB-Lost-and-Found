@@ -168,4 +168,20 @@ public class MySqlItemRepository extends ItemRepository {
         }
     }
     
+    @Override
+    public boolean deleteReport(int reportId, int currentUserId) {
+        String sql = "DELETE FROM reports WHERE id = ? AND owner_id = ?";
+
+        try (Connection connection = MySqlUserRepository.connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, reportId);
+            statement.setInt(2, currentUserId);
+            return statement.executeUpdate() == 1;
+
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Could not delete the report.", ex);
+        }
+    }
+    
 }
