@@ -6,19 +6,25 @@ import lostandfound.model.ItemReport;
 import lostandfound.model.ItemCategory;
 import lostandfound.model.ReportType;
 import lostandfound.repository.ItemRepository;
+import java.util.function.IntSupplier;
+import lostandfound.model.ReportStatus;
 
 public class LostItemService {
 
     private final ItemRepository repository;
+    private final IntSupplier currentUserId;
 
     public LostItemService(ItemRepository repository) {
-        if (repository == null) {
-            throw new IllegalArgumentException(
-                "Repository cannot be null"
-            );
+        this(repository, () -> 0);
+    }
+
+    public LostItemService(ItemRepository repository, IntSupplier currentUserId) {
+        if (repository == null || currentUserId == null) {
+            throw new IllegalArgumentException("Repository and user ID supplier are required");
         }
 
         this.repository = repository;
+        this.currentUserId = currentUserId;
     }
 
     public ItemReport reportLostItem(
@@ -48,20 +54,22 @@ public class LostItemService {
             throw new IllegalArgumentException("Date is required");
         }
 
-        int id = repository.getNextId();
+        
 
         ItemReport report = new ItemReport(
-            id,
+            0,
             name.trim(),
             description == null ? "" : description.trim(),
             location.trim(),
             date,
             ReportType.LOST,
-            category
+            category,
+            currentUserId.getAsInt(),
+            ReportStatus.OPEN
         );
 
-        repository.save(report);
-        return report;
+        return repository.saveNew(report);
+        
     }
     
 }
