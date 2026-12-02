@@ -24,15 +24,14 @@ import lostandfound.service.RegistrationService;
 
 public class MainFrame extends JFrame {
 
-    private final ItemRepository repository;
-
     public MainFrame() {
+    	
         setTitle("UNB Lost and Found");
         setSize(700, 550);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        repository = new MySqlItemRepository();
+        ItemRepository repository = new MySqlItemRepository();
         
         UserRepository users = new MySqlUserRepository();
         

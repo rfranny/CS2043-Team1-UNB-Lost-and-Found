@@ -8,7 +8,6 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.function.IntSupplier;
 
-import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -89,18 +88,6 @@ public class MyReportsPanel extends JPanel {
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(message, BorderLayout.SOUTH);
         
-        JComboBox<ReportStatus> statusBox = new JComboBox<>(ReportStatus.values());
-        JButton updateButton = new JButton("Update Status");
-
-        JPanel controls = new JPanel();
-        controls.add(new JLabel("New status:"));
-        controls.add(statusBox);
-        controls.add(updateButton);
-        add(controls, BorderLayout.NORTH);
-
-        updateButton.addActionListener(event ->
-            updateSelectedStatus((ReportStatus) statusBox.getSelectedItem())
-        );
     }
     
     private void editReport(int reportId) {
@@ -236,34 +223,6 @@ public class MyReportsPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Report deleted.");
         } else {
             JOptionPane.showMessageDialog(this, "That report is no longer available to delete.");
-        }
-    }
-    
-    private void updateSelectedStatus(ReportStatus newStatus) {
-        int selectedRow = table.getSelectedRow();
-
-        if (selectedRow < 0) {
-            message.setText("Select one of your reports first.");
-            return;
-        }
-
-        int modelRow = table.convertRowIndexToModel(selectedRow);
-        int reportId = (Integer) tableModel.getValueAt(modelRow, 0);
-        int ownerId = currentUserId.getAsInt();
-
-        try {
-            boolean updated = repository.updateStatus(reportId, ownerId, newStatus);
-
-            if (updated) {
-                tableModel.setValueAt(newStatus, modelRow, 5);
-                message.setText("Report #" + reportId + " updated to " + newStatus + ".");
-            } else {
-                refreshReports(ownerId);
-                message.setText("That report could not be updated. Select it again.");
-            }
-        } catch (IllegalStateException ex) {
-            message.setText("Could not save the status. Check the database connection.");
-            ex.printStackTrace();
         }
     }
 

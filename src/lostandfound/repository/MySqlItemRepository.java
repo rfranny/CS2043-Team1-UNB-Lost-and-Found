@@ -123,23 +123,6 @@ public class MySqlItemRepository extends ItemRepository {
     }
     
     @Override
-    public boolean updateStatus(int reportId, int ownerId, ReportStatus newStatus) {
-        String sql = "UPDATE reports SET status = ? WHERE id = ? AND owner_id = ?";
-
-        try (Connection connection = MySqlUserRepository.connect();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setString(1, newStatus.name());
-            statement.setInt(2, reportId);
-            statement.setInt(3, ownerId);
-
-            return statement.executeUpdate() == 1;
-        } catch (SQLException ex) {
-            throw new IllegalStateException("Could not update the report status.", ex);
-        }
-    }
-    
-    @Override
     public boolean updateReport(ItemReport edited, int currentUserId) {
         if (edited.getOwnerId() != currentUserId) {
             return false;

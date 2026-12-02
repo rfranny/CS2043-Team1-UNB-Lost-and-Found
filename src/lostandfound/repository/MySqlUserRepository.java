@@ -5,8 +5,6 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
 
 import lostandfound.model.User;
 
@@ -67,25 +65,6 @@ public class MySqlUserRepository extends UserRepository {
 
         } catch (SQLException ex) {
             throw new IllegalStateException("Could not look up the account.", ex);
-        }
-    }
-
-    @Override
-    public List<User> findAll() {
-        String sql = "SELECT id, name, email, salt, password_hash FROM users ORDER BY id";
-        List<User> users = new ArrayList<>();
-
-        try (Connection connection = connect();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
-
-            while (result.next()) {
-                users.add(readUser(result));
-            }
-            return users;
-
-        } catch (SQLException ex) {
-            throw new IllegalStateException("Could not load accounts.", ex);
         }
     }
 
