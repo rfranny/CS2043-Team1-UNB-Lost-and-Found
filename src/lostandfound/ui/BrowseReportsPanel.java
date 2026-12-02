@@ -41,16 +41,17 @@ public class BrowseReportsPanel extends JPanel {
     
 
     public BrowseReportsPanel(ItemRepository repository) {
+    	
         this.service = new BrowseReportsService(repository);
 
         setLayout(new BorderLayout(5, 5));
 
-        // Top bar: type filter and refresh button
         typeFilter = new JComboBox<>(new String[] {ALL, "Lost", "Found"});
         searchField = new JTextField(16);
         
         categoryFilter = new JComboBox<>();
         categoryFilter.addItem("All Categories");
+        
         for (ItemCategory category : ItemCategory.values()) {
             categoryFilter.addItem(category.name());
         }
@@ -70,14 +71,13 @@ public class BrowseReportsPanel extends JPanel {
         topBar.add(refreshButton);
         add(topBar, BorderLayout.NORTH);
 
-        // Table of reports
-        tableModel = new DefaultTableModel(
-            new String[] {"ID", "Item Name", "Type", "Location", "Category", "Status"}, 0
-        ) {
+        tableModel = new DefaultTableModel(new String[] {"ID", "Item Name", "Type", "Location", "Category", "Status"}, 0) {
+        	
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
+            
         };
 
         reportTable = new JTable(tableModel);
@@ -85,7 +85,6 @@ public class BrowseReportsPanel extends JPanel {
         reportTable.getColumnModel().getColumn(0).setMaxWidth(50);
         add(new JScrollPane(reportTable), BorderLayout.CENTER);
 
-        // Details of the selected report
         add(browseMessage, BorderLayout.SOUTH);
 
         typeFilter.addActionListener(e -> refreshReports());
@@ -93,35 +92,41 @@ public class BrowseReportsPanel extends JPanel {
         searchButton.addActionListener(e -> refreshReports());
         searchField.addActionListener(e -> refreshReports());
         refreshButton.addActionListener(e -> refreshReports());
+        
         reportTable.addMouseListener(new MouseAdapter() {
+        	
             @Override
             public void mouseClicked(MouseEvent event) {
+            	
                 int row = reportTable.rowAtPoint(event.getPoint());
 
-                if (SwingUtilities.isLeftMouseButton(event)
-                        && event.getClickCount() == 1 && row >= 0) {
+                if (SwingUtilities.isLeftMouseButton(event) && event.getClickCount() == 1 && row >= 0) {
                     showReportDetails(row);
                 }
+                
             }
+            
         });
 
         addHierarchyListener(event -> {
+        	
             boolean visibilityChanged =
                     (event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0;
 
             if (visibilityChanged && isShowing()) {
                 refreshReports();
             }
+            
         });
         
     }
 
-    // Rereads the shared repository so newly submitted reports appear
     public void refreshReports() {
     	
     	String selection = (String) categoryFilter.getSelectedItem();
 
     	ItemCategory category = null;
+    	
     	if (!"All Categories".equals(selection)) {
     	    category = ItemCategory.valueOf(selection);
     	}
@@ -129,22 +134,22 @@ public class BrowseReportsPanel extends JPanel {
     	List<ItemReport> reports;
 
     	try {
-    	    reports = service.searchReports(
-    	            searchField.getText(),
-    	            selectedType(),
-    	            category
-    	    );
+    		
+    	    reports = service.searchReports(searchField.getText(),selectedType(),category);
+    	    
     	} catch (IllegalStateException ex) {
-    	    browseMessage.setText(
-    	            "Could not load reports. Check that MySQL is running, then click Refresh."
-    	    );
+    		
+    	    browseMessage.setText("Could not load reports. Check that MySQL is running, then click Refresh.");
     	    return;
+    	    
     	}
 
         tableModel.setRowCount(0);
 
         for (ItemReport report : reports) {
+        	
             tableModel.addRow(new Object[] {
+            		
                 report.getId(),
                 report.getName(),
                 report.getType(),
@@ -152,14 +157,17 @@ public class BrowseReportsPanel extends JPanel {
                 report.getCategory(),
                 report.getStatus()
             });
+            
         }
 
         browseMessage.setText(reports.isEmpty()
                 ? "No reports to show."
                 : "Click a report to view its details.");
+        
     }
 
     private ReportType selectedType() {
+    	
         String choice = (String) typeFilter.getSelectedItem();
 
         if ("Lost".equals(choice)) {
@@ -171,17 +179,21 @@ public class BrowseReportsPanel extends JPanel {
         }
 
         return null;
+        
     }
 
     private void showReportDetails(int viewRow) {
+    	
         int modelRow = reportTable.convertRowIndexToModel(viewRow);
         int id = (Integer) tableModel.getValueAt(modelRow, 0);
         ItemReport report = service.getReport(id);
 
         if (report == null) {
+        	
             JOptionPane.showMessageDialog(this, "This report is no longer available.");
             refreshReports();
             return;
+            
         }
 
         String description = report.getDescription().isBlank()
@@ -192,43 +204,55 @@ public class BrowseReportsPanel extends JPanel {
         details.setEditable(false);
         details.setLineWrap(true);
         details.setWrapStyleWord(true);
+        
         details.setText(
+        		
                 report.getName() + "  ·  " + report.getStatus()
                 + "\n\nType: " + report.getType()
                 + "\nCategory: " + report.getCategory()
                 + "\nLocation: " + report.getLocation()
                 + "\nDate: " + report.getDate()
                 + "\n\nDescription:\n" + description
+                
         );
+        
         details.setCaretPosition(0);
 
         JOptionPane.showMessageDialog(
+        		
                 this,
                 new JScrollPane(details),
                 "Report details",
                 JOptionPane.PLAIN_MESSAGE
+                
         );
+        
     }
     
     public void highlightSubmittedReport(int reportId) {
+    	
         if (selectReport(reportId)) {
             return;
         }
 
-        // An old search or filter may be hiding the new report.
         searchField.setText("");
         typeFilter.setSelectedIndex(0);
         categoryFilter.setSelectedIndex(0);
         refreshReports();
         selectReport(reportId);
+        
     }
 
     private boolean selectReport(int reportId) {
+    	
         for (int row = 0; row < tableModel.getRowCount(); row++) {
+        	
             int id = (Integer) tableModel.getValueAt(row, 0);
 
             if (id == reportId) {
+            	
                 int viewRow = reportTable.convertRowIndexToView(row);
+                
                 if (viewRow < 0) {
                     return false;
                 }
@@ -236,9 +260,13 @@ public class BrowseReportsPanel extends JPanel {
                 reportTable.setRowSelectionInterval(viewRow, viewRow);
                 reportTable.scrollRectToVisible(reportTable.getCellRect(viewRow, 0, true));
                 return true;
+                
             }
+            
         }
+        
         return false;
+        
     }
     
 }

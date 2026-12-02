@@ -21,14 +21,8 @@ public class LoginPanel extends JPanel {
     private final JButton logInButton;
     private final JButton goToSignUpButton;
 
-    /**
-     * @param onLoginSuccess run with the logged-in user, e.g. to open
-     *                       the Lost and Found screen
-     * @param onGoToSignUp   run when the user wants the Sign Up screen
-     */
-    public LoginPanel(LoginService service,
-                      Consumer<User> onLoginSuccess,
-                      Runnable onGoToSignUp) {
+    public LoginPanel(LoginService service, Consumer<User> onLoginSuccess, Runnable onGoToSignUp) {
+    	
         this.service = service;
         this.onLoginSuccess = onLoginSuccess;
         this.onGoToSignUp = onGoToSignUp;
@@ -52,45 +46,50 @@ public class LoginPanel extends JPanel {
         logInButton.addActionListener(e -> submitLogin());
         passwordField.addActionListener(e -> submitLogin());
         goToSignUpButton.addActionListener(e -> onGoToSignUp.run());
+        
     }
 
     private void submitLogin() {
+    	
         char[] password = passwordField.getPassword();
 
         try {
-            User user = service.login(
-                emailField.getText(),
-                new String(password)
-            );
+        	
+            User user = service.login(emailField.getText(), new String(password));
 
             clearForm();
             onLoginSuccess.accept(user);
 
         } catch (IllegalArgumentException ex) {
+        	
             passwordField.setText("");
 
             JOptionPane.showMessageDialog(
+            		
                 this,
                 ex.getMessage(),
                 "Log In Failed",
                 JOptionPane.ERROR_MESSAGE
+                
             );
 
         } catch (IllegalStateException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Could not reach the database. Check that MySQL is running, then try again.",
-                    "Login unavailable",
-                    JOptionPane.ERROR_MESSAGE
-            );
+        	
+            JOptionPane.showMessageDialog(this, "Could not reach the database. Check that MySQL is running, then try again.", "Login unavailable", JOptionPane.ERROR_MESSAGE);
             
         } finally {
+        	
             Arrays.fill(password, '\0');
+            
         }
+        
     }
 
     private void clearForm() {
+    	
         emailField.setText("");
         passwordField.setText("");
+        
     }
+    
 }

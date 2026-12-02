@@ -23,6 +23,7 @@ public class ItemReport {
     }
 
     public ItemReport(int id, String name, String description, String location, LocalDate date, ReportType type, ItemCategory category, int ownerId, ReportStatus status) {
+    	
     	this.id = id;
     	this.name = name;
     	this.description = description;
@@ -32,6 +33,7 @@ public class ItemReport {
     	this.category = category;
     	this.ownerId = ownerId;
     	this.status = status;
+    	
     }
 
     public int getId() {
@@ -71,10 +73,9 @@ public class ItemReport {
     }
     
     public ItemReport withId(int assignedId) {
-        return new ItemReport(
-            assignedId, name, description, location, date,
-            type, category, ownerId, status
-        );
+    	
+        return new ItemReport(assignedId, name, description, location, date, type, category, ownerId, status);
+        
     }
     
 }

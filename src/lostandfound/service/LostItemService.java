@@ -19,28 +19,21 @@ public class LostItemService {
     }
 
     public LostItemService(ItemRepository repository, IntSupplier currentUserId) {
+    	
         if (repository == null || currentUserId == null) {
             throw new IllegalArgumentException("Repository and user ID supplier are required");
         }
 
         this.repository = repository;
         this.currentUserId = currentUserId;
+        
     }
 
-    public ItemReport reportLostItem(
-            String name,
-            String description,
-            String location,
-            LocalDate date) {
+    public ItemReport reportLostItem(String name, String description, String location, LocalDate date) {
         return reportLostItem(name, description, location, date, ItemCategory.OTHER);
     }
 
-    public ItemReport reportLostItem(
-            String name,
-            String description,
-            String location,
-            LocalDate date,
-            ItemCategory category) {
+    public ItemReport reportLostItem(String name, String description, String location, LocalDate date, ItemCategory category) {
 
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Item name is required");
@@ -54,9 +47,8 @@ public class LostItemService {
             throw new IllegalArgumentException("Date is required");
         }
 
-        
-
         ItemReport report = new ItemReport(
+        		
             0,
             name.trim(),
             description == null ? "" : description.trim(),
@@ -66,6 +58,7 @@ public class LostItemService {
             category,
             currentUserId.getAsInt(),
             ReportStatus.OPEN
+            
         );
 
         return repository.saveNew(report);

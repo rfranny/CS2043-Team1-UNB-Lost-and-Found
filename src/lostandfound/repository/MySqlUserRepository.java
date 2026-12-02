@@ -10,10 +10,10 @@ import lostandfound.model.User;
 
 public class MySqlUserRepository extends UserRepository {
 
-    private static final String URL =
-            "jdbc:mysql://localhost:3306/unb_lost_and_found";
+    private static final String URL = "jdbc:mysql://localhost:3306/unb_lost_and_found";
 
     static Connection connect() throws SQLException {
+    	
         String password = System.getenv("LOSTFOUND_DB_PASSWORD");
 
         if (password == null || password.isEmpty()) {
@@ -21,19 +21,19 @@ public class MySqlUserRepository extends UserRepository {
         }
 
         return DriverManager.getConnection(URL, "lostfound_app", password);
+        
     }
 
     @Override
     public void save(User user) {
+    	
         if (user == null) {
             throw new IllegalArgumentException("User cannot be null");
         }
 
-        String sql = "INSERT INTO users (name, email, salt, password_hash) "
-                   + "VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO users (name, email, salt, password_hash) " + "VALUES (?, ?, ?, ?)";
 
-        try (Connection connection = connect();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, user.getName());
             statement.setString(2, user.getEmail());
@@ -42,20 +42,23 @@ public class MySqlUserRepository extends UserRepository {
             statement.executeUpdate();
 
         } catch (SQLException ex) {
+        	
             if (ex.getErrorCode() == 1062) {
                 throw new IllegalArgumentException("Email already registered", ex);
             }
+            
             throw new IllegalStateException("Could not save the account.", ex);
+            
         }
+        
     }
 
     @Override
     public User findByEmail(String email) {
-        String sql = "SELECT id, name, email, salt, password_hash "
-                   + "FROM users WHERE email = ?";
+    	
+        String sql = "SELECT id, name, email, salt, password_hash " + "FROM users WHERE email = ?";
 
-        try (Connection connection = connect();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, email);
 
@@ -66,15 +69,15 @@ public class MySqlUserRepository extends UserRepository {
         } catch (SQLException ex) {
             throw new IllegalStateException("Could not look up the account.", ex);
         }
+        
     }
 
     @Override
     public int count() {
+    	
         String sql = "SELECT COUNT(*) FROM users";
 
-        try (Connection connection = connect();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
+        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql); ResultSet result = statement.executeQuery()) {
 
             result.next();
             return result.getInt(1);
@@ -82,9 +85,11 @@ public class MySqlUserRepository extends UserRepository {
         } catch (SQLException ex) {
             throw new IllegalStateException("Could not count accounts.", ex);
         }
+        
     }
 
     private User readUser(ResultSet result) throws SQLException {
+    	
         return new User(
         		result.getInt("id"),
                 result.getString("name"),
@@ -92,5 +97,7 @@ public class MySqlUserRepository extends UserRepository {
                 result.getString("salt"),
                 result.getString("password_hash")
         );
+        
     }
+    
 }

@@ -13,11 +13,13 @@ public class User {
     }
 
     public User(int id, String name, String email, String salt, String passwordHash) {
+    	
         this.id = id;
         this.name = name;
         this.email = email;
         this.salt = salt;
         this.passwordHash = passwordHash;
+        
     }
 
     public int getId() {
@@ -39,4 +41,5 @@ public class User {
     public String getPasswordHash() {
         return passwordHash;
     }
+    
 }

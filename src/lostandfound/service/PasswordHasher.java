@@ -9,10 +9,6 @@ import java.util.Base64;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-/**
- * Salted PBKDF2 password hashing from the JDK, shared by registration
- * and login so passwords are never stored or compared in plain text.
- */
 public final class PasswordHasher {
 
     private static final int SALT_BYTES = 16;
@@ -24,12 +20,15 @@ public final class PasswordHasher {
     }
 
     public static String generateSalt() {
+    	
         byte[] salt = new byte[SALT_BYTES];
         RANDOM.nextBytes(salt);
         return Base64.getEncoder().encodeToString(salt);
+        
     }
 
     public static String hash(String password, String salt) {
+    	
         try {
             PBEKeySpec spec = new PBEKeySpec(
                 password.toCharArray(),
@@ -46,17 +45,15 @@ public final class PasswordHasher {
             return Base64.getEncoder().encodeToString(hashed);
 
         } catch (GeneralSecurityException e) {
-            throw new IllegalStateException(
-                "Password hashing is not available", e
-            );
+        	
+            throw new IllegalStateException("Password hashing is not available", e);
+            
         }
+        
     }
 
-    public static boolean matches(String password, String salt,
-                                  String expectedHash) {
-        return MessageDigest.isEqual(
-            hash(password, salt).getBytes(StandardCharsets.UTF_8),
-            expectedHash.getBytes(StandardCharsets.UTF_8)
-        );
+    public static boolean matches(String password, String salt, String expectedHash) {
+        return MessageDigest.isEqual(hash(password, salt).getBytes(StandardCharsets.UTF_8), expectedHash.getBytes(StandardCharsets.UTF_8));
     }
+    
 }

@@ -32,6 +32,7 @@ public class FoundItemPanel extends JPanel {
     private final JButton submitButton;
 
     public FoundItemPanel(FoundItemService service, IntConsumer onReportSaved) {
+    	
         this.service = service;
         this.onReportSaved = onReportSaved;
 
@@ -63,47 +64,64 @@ public class FoundItemPanel extends JPanel {
         add(submitButton);
 
         submitButton.addActionListener(e -> submitReport());
+        
     }
 
     private void submitReport() {
+    	
         try {
+        	
             LocalDate date = LocalDate.parse(dateField.getText().trim());
 
             ItemReport report = service.reportFoundItem(
+            		
                 nameField.getText(),
                 descriptionArea.getText(),
                 locationField.getText(),
                 date,
                 (ItemCategory) categoryBox.getSelectedItem()
+                
             );
 
-            JOptionPane.showMessageDialog(
-                this,
-                "Found item reported successfully!\n" + "Report ID: " + report.getId()
-            );
+            JOptionPane.showMessageDialog(this, "Found item reported successfully!\n" + "Report ID: " + report.getId());
 
-            nameField.setText("");
-            descriptionArea.setText("");
-            locationField.setText("");
-            dateField.setText("");
-            categoryBox.setSelectedItem(ItemCategory.OTHER);
+            clearForm();
             onReportSaved.accept(report.getId());
 
         } catch (DateTimeParseException ex) {
+        	
             JOptionPane.showMessageDialog(
+            		
                 this,
                 "Please enter the date as YYYY-MM-DD.",
                 "Invalid Date",
                 JOptionPane.ERROR_MESSAGE
+                
             );
 
         } catch (IllegalArgumentException ex) {
+        	
             JOptionPane.showMessageDialog(
+            		
                 this,
                 ex.getMessage(),
                 "Invalid Report",
                 JOptionPane.ERROR_MESSAGE
+                
             );
+            
         }
+        
     }
+    
+    void clearForm() {
+    	
+        nameField.setText("");
+        descriptionArea.setText("");
+        locationField.setText("");
+        dateField.setText("");
+        categoryBox.setSelectedItem(ItemCategory.OTHER);
+        
+    }
+    
 }
