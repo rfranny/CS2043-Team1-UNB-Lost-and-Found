@@ -43,47 +43,43 @@ public class MainFrame extends JFrame {
 
         FoundItemService foundItemService = new FoundItemService(repository, loginService::requireCurrentUserId);
 
-     // Outer screens: login, registration, and the signed-in app.
         CardLayout layout = new CardLayout();
         JPanel screens = new JPanel(layout);
 
-        // Pages inside the signed-in app.
         CardLayout pageLayout = new CardLayout();
         JPanel pages = new JPanel(pageLayout);
 
         BrowseReportsPanel browsePanel = new BrowseReportsPanel(repository);
-        MyReportsPanel myReportsPanel =
-                new MyReportsPanel(repository, loginService::requireCurrentUserId);
+        MyReportsPanel myReportsPanel = new MyReportsPanel(repository, loginService::requireCurrentUserId);
 
         pages.add(browsePanel, "browse");
         
         IntConsumer showSavedReport = reportId -> {
+        	
             pageLayout.show(pages, "browse");
             SwingUtilities.invokeLater(() -> browsePanel.highlightSubmittedReport(reportId));
+            
         };
 
-        pages.add(new LostItemPanel(lostItemService, showSavedReport), "lost");
-        pages.add(new FoundItemPanel(foundItemService, showSavedReport), "found");
+        LostItemPanel lostPanel = new LostItemPanel(lostItemService, showSavedReport);
+        FoundItemPanel foundPanel = new FoundItemPanel(foundItemService, showSavedReport);
+
+        pages.add(lostPanel, "lost");
+        pages.add(foundPanel, "found");
         
         pages.add(myReportsPanel, "mine");
 
-        // Clicking the title takes you home from any page.
         JButton homeButton = new JButton("UNB Lost & Found");
         homeButton.addActionListener(event -> pageLayout.show(pages, "browse"));
 
-        // Left dropdown: create a report.
         JButton addButton = new JButton("+");
         JPopupMenu addMenu = new JPopupMenu();
 
-        addMenu.add("Report Lost Item").addActionListener(
-                event -> pageLayout.show(pages, "lost"));
-        addMenu.add("Report Found Item").addActionListener(
-                event -> pageLayout.show(pages, "found"));
+        addMenu.add("Report Lost Item").addActionListener(event -> pageLayout.show(pages, "lost"));
+        addMenu.add("Report Found Item").addActionListener(event -> pageLayout.show(pages, "found"));
 
-        addButton.addActionListener(event ->
-                addMenu.show(addButton, 0, addButton.getHeight()));
+        addButton.addActionListener(event -> addMenu.show(addButton, 0, addButton.getHeight()));
 
-        // Right dropdown: account actions.
         JButton profileButton = new JButton("Profile ▾");
         profileButton.setToolTipText("Open account menu");
         profileButton.getAccessibleContext().setAccessibleName("Account menu");
@@ -91,31 +87,43 @@ public class MainFrame extends JFrame {
         JPopupMenu profileMenu = new JPopupMenu();
 
         profileMenu.add("My Profile").addActionListener(event -> {
+        	
             var user = loginService.getCurrentUser();
+            
             JOptionPane.showMessageDialog(
+            		
                     this,
                     "Name: " + user.getName() + "\nEmail: " + user.getEmail(),
                     "My Profile",
                     JOptionPane.PLAIN_MESSAGE);
+            
         });
 
         profileMenu.add("My Reports").addActionListener(event -> {
+        	
             myReportsPanel.refreshReports(loginService.requireCurrentUserId());
             pageLayout.show(pages, "mine");
+            
         });
 
         profileMenu.addSeparator();
+        
         profileMenu.add("Log Out").addActionListener(event -> {
+        	
             loginService.logout();
+            lostPanel.clearForm();
+            foundPanel.clearForm();
             layout.show(screens, "login");
+            
         });
 
         profileButton.addActionListener(event -> {
+        	
             int x = profileButton.getWidth() - profileMenu.getPreferredSize().width;
             profileMenu.show(profileButton, x, profileButton.getHeight());
+            
         });
 
-        // Header stays visible while the center page changes.
         JPanel leftButtons = new JPanel(new FlowLayout(FlowLayout.LEFT));
         leftButtons.add(addButton);
 
@@ -135,23 +143,32 @@ public class MainFrame extends JFrame {
         reportsPanel.add(pages, BorderLayout.CENTER);
 
         LoginPanel loginPanel = new LoginPanel(
+        		
                 loginService,
                 user -> {
+                	
                     String[] words = user.getName().trim().split("\\s+");
                     String initials = words[0].substring(0, 1);
+                    
                     if (words.length > 1) {
                         initials += words[words.length - 1].substring(0, 1);
                     }
+                    
                     profileButton.setText(initials.toUpperCase() + " ▾");
                     pageLayout.show(pages, "browse");
                     layout.show(screens, "reports");
+                    
                 },
+                
                 () -> layout.show(screens, "register")
+                
         );
 
         RegisterPanel registerPanel = new RegisterPanel(
+        		
                 registrationService,
                 () -> layout.show(screens, "login")
+                
         );
 
         screens.add(loginPanel, "login");
@@ -162,4 +179,5 @@ public class MainFrame extends JFrame {
         layout.show(screens, "login");
         
     }
+    
 }

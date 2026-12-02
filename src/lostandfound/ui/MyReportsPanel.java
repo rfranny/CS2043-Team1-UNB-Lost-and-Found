@@ -36,6 +36,7 @@ public class MyReportsPanel extends JPanel {
     private final IntSupplier currentUserId;
 
     public MyReportsPanel(ItemRepository repository, IntSupplier currentUserId) {
+    	
         super(new BorderLayout(5, 5));
         this.repository = repository;
         this.currentUserId = currentUserId;
@@ -43,10 +44,12 @@ public class MyReportsPanel extends JPanel {
         String[] columns = {"ID", "Item", "Type", "Location", "Date", "Status", "Actions"};
 
         tableModel = new DefaultTableModel(columns, 0) {
+        	
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
+            
         };
 
         table = new JTable(tableModel);
@@ -56,8 +59,10 @@ public class MyReportsPanel extends JPanel {
         table.getColumnModel().getColumn(actionsColumn).setMaxWidth(65);
 
         table.addMouseListener(new MouseAdapter() {
+        	
             @Override
             public void mouseClicked(MouseEvent event) {
+            	
                 int row = table.rowAtPoint(event.getPoint());
                 int column = table.columnAtPoint(event.getPoint());
 
@@ -65,7 +70,9 @@ public class MyReportsPanel extends JPanel {
                         || event.getClickCount() != 1
                         || row < 0 || column < 0
                         || table.convertColumnIndexToModel(column) != actionsColumn) {
+                	
                     return;
+                    
                 }
 
                 table.setRowSelectionInterval(row, row);
@@ -79,7 +86,9 @@ public class MyReportsPanel extends JPanel {
                 menu.add("Delete report").addActionListener(e -> deleteReport(reportId, itemName));
                 
                 menu.show(table, event.getX(), event.getY());
+                
             }
+            
         });
         
         table.setFillsViewportHeight(true);
@@ -91,20 +100,27 @@ public class MyReportsPanel extends JPanel {
     }
     
     private void editReport(int reportId) {
+    	
         int ownerId = currentUserId.getAsInt();
         ItemReport original;
 
         try {
+        	
             original = repository.findById(reportId);
+            
         } catch (IllegalStateException ex) {
+        	
             message.setText("Could not load this report. Check the database connection.");
             return;
+            
         }
 
         if (original == null || original.getOwnerId() != ownerId) {
+        	
             refreshReports(ownerId);
             message.setText("This report is no longer available to edit.");
             return;
+            
         }
 
         JTextField name = new JTextField(original.getName(), 24);
@@ -125,6 +141,7 @@ public class MyReportsPanel extends JPanel {
         status.setSelectedItem(original.getStatus());
 
         Object[] form = {
+        		
             "Item name", name,
             "Description", new JScrollPane(description),
             "Location", location,
@@ -132,48 +149,61 @@ public class MyReportsPanel extends JPanel {
             "Type", type,
             "Category", category,
             "Status", status
+            
         };
+        
         String[] buttons = {"Save Changes", "Cancel"};
 
         while (true) {
+        	
             int choice = JOptionPane.showOptionDialog(
+            		
                     this, form, "Edit report #" + reportId,
                     JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
                     null, buttons, buttons[0]);
 
             if (choice != 0) {
-                return; // Cancel or closing the window leaves the report untouched.
+                return;
             }
 
             String itemName = name.getText().trim();
             String itemLocation = location.getText().trim();
 
             if (itemName.isEmpty() || itemLocation.isEmpty()) {
+            	
                 JOptionPane.showMessageDialog(this, "Enter an item name and location.");
                 continue;
+                
             }
 
             if (itemName.length() > 255 || itemLocation.length() > 255) {
+            	
                 JOptionPane.showMessageDialog(this, "Keep the name and location under 256 characters.");
                 continue;
+                
             }
 
             try {
+            	
                 LocalDate reportDate = LocalDate.parse(date.getText().trim());
 
                 ItemReport edited = new ItemReport(
+                		
                         reportId, itemName, description.getText().trim(),
                         itemLocation, reportDate,
                         (ReportType) type.getSelectedItem(),
                         (ItemCategory) category.getSelectedItem(),
                         ownerId, (ReportStatus) status.getSelectedItem()
+                        
                 );
 
                 boolean saved = repository.updateReport(edited, ownerId);
                 refreshReports(ownerId);
+                
                 message.setText(saved
                         ? "Changes saved to report #" + reportId + "."
                         : "This report is no longer available to edit.");
+                
                 return;
 
             } catch (DateTimeParseException ex) {
@@ -181,13 +211,17 @@ public class MyReportsPanel extends JPanel {
             } catch (IllegalStateException ex) {
                 JOptionPane.showMessageDialog(this, "Could not save. Check the database connection.");
             }
+            
         }
+        
     }
     
     private void deleteReport(int reportId, String itemName) {
+    	
         String[] options = {"Cancel", "Delete"};
 
         int choice = JOptionPane.showOptionDialog(
+        		
                 this,
                 "Delete \"" + itemName + "\"? This cannot be undone.",
                 "Delete report",
@@ -196,6 +230,7 @@ public class MyReportsPanel extends JPanel {
                 null,
                 options,
                 options[0]
+                		
         );
 
         if (choice != 1) {
@@ -206,15 +241,22 @@ public class MyReportsPanel extends JPanel {
         boolean deleted;
 
         try {
+        	
             deleted = repository.deleteReport(reportId, ownerId);
+            
         } catch (IllegalStateException ex) {
+        	
             JOptionPane.showMessageDialog(
+            		
                     this,
                     "Could not delete the report. Check the database connection and permissions.",
                     "Delete unavailable",
                     JOptionPane.ERROR_MESSAGE
+                    
             );
+            
             return;
+            
         }
 
         refreshReports(ownerId);
@@ -224,16 +266,21 @@ public class MyReportsPanel extends JPanel {
         } else {
             JOptionPane.showMessageDialog(this, "That report is no longer available to delete.");
         }
+        
     }
 
     public void refreshReports(int ownerId) {
+    	
         tableModel.setRowCount(0);
 
         try {
+        	
             List<ItemReport> reports = repository.findByOwnerId(ownerId);
 
             for (ItemReport report : reports) {
+            	
                 tableModel.addRow(new Object[] {
+                		
                     report.getId(),
                     report.getName(),
                     report.getType(),
@@ -241,17 +288,28 @@ public class MyReportsPanel extends JPanel {
                     report.getDate(),
                     report.getStatus(),
                     "..."
+                    
                 });
+                
             }
 
             if (reports.isEmpty()) {
+            	
                 message.setText("You haven't posted any reports yet.");
+                
             } else {
+            	
                 message.setText("Your reports: " + reports.size());
+                
             }
+            
         } catch (IllegalStateException ex) {
+        	
             message.setText("Could not load your reports. Check the database connection.");
             ex.printStackTrace();
+            
         }
+        
     }
+    
 }
