@@ -4,8 +4,16 @@ package lostandfound.ui;
 import java.awt.GridLayout;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.function.IntConsumer;
 
-import javax.swing.*;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
 
 import lostandfound.model.ItemCategory;
 import lostandfound.model.ItemReport;
@@ -14,6 +22,7 @@ import lostandfound.service.LostItemService;
 public class LostItemPanel extends JPanel {
 
     private final LostItemService service;
+    private final IntConsumer onReportSaved;
 
     private final JTextField nameField;
     private final JTextArea descriptionArea;
@@ -23,8 +32,9 @@ public class LostItemPanel extends JPanel {
 
     private final JButton submitButton;
 
-    public LostItemPanel(LostItemService service) {
+    public LostItemPanel(LostItemService service, IntConsumer onReportSaved) {
         this.service = service;
+        this.onReportSaved = onReportSaved;
 
         setLayout(new GridLayout(0, 1, 5, 5));
 
@@ -79,6 +89,7 @@ public class LostItemPanel extends JPanel {
             locationField.setText("");
             dateField.setText("");
             categoryBox.setSelectedItem(ItemCategory.OTHER);
+            onReportSaved.accept(report.getId());
 
         } catch (DateTimeParseException ex) {
             JOptionPane.showMessageDialog(

@@ -4,12 +4,14 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.util.function.IntConsumer;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
+import javax.swing.SwingUtilities;
 
 import lostandfound.repository.ItemRepository;
 import lostandfound.repository.MySqlItemRepository;
@@ -55,8 +57,15 @@ public class MainFrame extends JFrame {
                 new MyReportsPanel(repository, loginService::requireCurrentUserId);
 
         pages.add(browsePanel, "browse");
-        pages.add(new LostItemPanel(lostItemService), "lost");
-        pages.add(new FoundItemPanel(foundItemService), "found");
+        
+        IntConsumer showSavedReport = reportId -> {
+            pageLayout.show(pages, "browse");
+            SwingUtilities.invokeLater(() -> browsePanel.highlightSubmittedReport(reportId));
+        };
+
+        pages.add(new LostItemPanel(lostItemService, showSavedReport), "lost");
+        pages.add(new FoundItemPanel(foundItemService, showSavedReport), "found");
+        
         pages.add(myReportsPanel, "mine");
 
         // Clicking the title takes you home from any page.
