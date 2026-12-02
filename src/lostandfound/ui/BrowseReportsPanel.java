@@ -210,4 +210,35 @@ public class BrowseReportsPanel extends JPanel {
         );
     }
     
+    public void highlightSubmittedReport(int reportId) {
+        if (selectReport(reportId)) {
+            return;
+        }
+
+        // An old search or filter may be hiding the new report.
+        searchField.setText("");
+        typeFilter.setSelectedIndex(0);
+        categoryFilter.setSelectedIndex(0);
+        refreshReports();
+        selectReport(reportId);
+    }
+
+    private boolean selectReport(int reportId) {
+        for (int row = 0; row < tableModel.getRowCount(); row++) {
+            int id = (Integer) tableModel.getValueAt(row, 0);
+
+            if (id == reportId) {
+                int viewRow = reportTable.convertRowIndexToView(row);
+                if (viewRow < 0) {
+                    return false;
+                }
+
+                reportTable.setRowSelectionInterval(viewRow, viewRow);
+                reportTable.scrollRectToVisible(reportTable.getCellRect(viewRow, 0, true));
+                return true;
+            }
+        }
+        return false;
+    }
+    
 }
