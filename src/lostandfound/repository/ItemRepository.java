@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import lostandfound.model.ItemReport;
-import lostandfound.model.ReportStatus;
 
 public class ItemRepository {
 
@@ -82,19 +81,6 @@ public class ItemRepository {
         ItemReport saved = draft.withId(getNextId());
         save(saved);
         return saved;
-    }
-    
-    public boolean updateStatus(int reportId, int ownerId, ReportStatus newStatus) {
-        for (int i = 0; i < reports.size(); i++) {
-            ItemReport report = reports.get(i);
-
-            if (report.getId() == reportId && report.getOwnerId() == ownerId) {
-                reports.set(i, report.withStatus(newStatus));
-                return true;
-            }
-        }
-
-        return false;
     }
     
     public boolean updateReport(ItemReport edited, int currentUserId) {

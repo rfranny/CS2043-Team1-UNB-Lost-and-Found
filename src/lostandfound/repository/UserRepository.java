@@ -45,11 +45,6 @@ public class UserRepository {
         return findByEmail(email) != null;
     }
 
-    // Get all users
-    public List<User> findAll() {
-        return new ArrayList<>(users);
-    }
-
     // Count users
     public int count() {
         return users.size();
