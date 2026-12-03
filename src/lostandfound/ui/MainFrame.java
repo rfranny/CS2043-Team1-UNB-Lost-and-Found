@@ -2,12 +2,16 @@ package lostandfound.ui;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Color;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.function.IntConsumer;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
@@ -90,12 +94,31 @@ public class MainFrame extends JFrame {
         	
             var user = loginService.getCurrentUser();
             
+            JPanel profileCard = new JPanel(new BorderLayout(0, 8));
+            profileCard.setBackground(Color.WHITE);
+            profileCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0xD7DCE2)),
+                BorderFactory.createEmptyBorder(16, 20, 16, 20)
+            ));
+
+            JLabel nameLabel = new JLabel();
+            nameLabel.putClientProperty("html.disable", true);
+            nameLabel.setText(user.getName());
+            nameLabel.setFont(nameLabel.getFont().deriveFont(Font.BOLD, 20f));
+            nameLabel.setForeground(new Color(0x17324D));
+
+            JLabel emailLabel = new JLabel("Email: " + user.getEmail());
+            emailLabel.setFont(emailLabel.getFont().deriveFont(Font.PLAIN, 14f));
+
+            profileCard.add(nameLabel, BorderLayout.NORTH);
+            profileCard.add(emailLabel, BorderLayout.CENTER);
+
             JOptionPane.showMessageDialog(
-            		
-                    this,
-                    "Name: " + user.getName() + "\nEmail: " + user.getEmail(),
-                    "My Profile",
-                    JOptionPane.PLAIN_MESSAGE);
+                this,
+                profileCard,
+                "My Profile",
+                JOptionPane.PLAIN_MESSAGE
+            );
             
         });
 
@@ -137,6 +160,35 @@ public class MainFrame extends JFrame {
         header.add(leftButtons);
         header.add(centerButtons);
         header.add(rightButtons);
+        
+        Color navy = new Color(0x17324D);
+        Color buttonBlue = new Color(0x294C6B);
+
+        header.setBackground(navy);
+        header.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+
+        leftButtons.setOpaque(false);
+        centerButtons.setOpaque(false);
+        rightButtons.setOpaque(false);
+
+        homeButton.setForeground(Color.WHITE);
+        homeButton.setFont(homeButton.getFont().deriveFont(Font.BOLD, 18f));
+        homeButton.setContentAreaFilled(false);
+        homeButton.setBorder(BorderFactory.createEmptyBorder(5, 8, 5, 8));
+        homeButton.setToolTipText("Back to Browse Reports");
+
+        for (JButton button : new JButton[] {addButton, profileButton}) {
+        	
+            button.setBackground(buttonBlue);
+            button.setForeground(Color.WHITE);
+            button.setOpaque(true);
+            button.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+            button.setFont(button.getFont().deriveFont(Font.BOLD, 14f));
+            
+        }
+
+        addButton.setToolTipText("Report a lost or found item");
+        addButton.getAccessibleContext().setAccessibleName("Report a lost or found item");
 
         JPanel reportsPanel = new JPanel(new BorderLayout());
         reportsPanel.add(header, BorderLayout.NORTH);
