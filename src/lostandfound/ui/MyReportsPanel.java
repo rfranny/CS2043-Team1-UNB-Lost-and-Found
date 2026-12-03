@@ -1,25 +1,29 @@
 package lostandfound.ui;
 
 import java.awt.BorderLayout;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.function.IntSupplier;
 
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
-import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
-import javax.swing.SwingUtilities;
-import javax.swing.table.DefaultTableModel;
 
 import lostandfound.model.ItemCategory;
 import lostandfound.model.ItemReport;
@@ -30,9 +34,8 @@ import lostandfound.repository.ItemRepository;
 public class MyReportsPanel extends JPanel {
 
     private final ItemRepository repository;
-    private final DefaultTableModel tableModel;
     private final JLabel message;
-    private final JTable table;
+    private final JPanel cardsPanel = new JPanel();
     private final IntSupplier currentUserId;
 
     public MyReportsPanel(ItemRepository repository, IntSupplier currentUserId) {
@@ -41,62 +44,75 @@ public class MyReportsPanel extends JPanel {
         this.repository = repository;
         this.currentUserId = currentUserId;
 
-        String[] columns = {"ID", "Item", "Type", "Location", "Date", "Status", "Actions"};
+        Color pageBackground = new Color(0xF5F7FA);
+        Color navy = new Color(0x17324D);
 
-        tableModel = new DefaultTableModel(columns, 0) {
-        	
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-            
-        };
+        setBackground(pageBackground);
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 12, 16));
 
-        table = new JTable(tableModel);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        
-        int actionsColumn = table.getColumnCount() - 1;
-        table.getColumnModel().getColumn(actionsColumn).setMaxWidth(65);
+        JLabel title = new JLabel("My Reports");
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 22f));
+        title.setForeground(navy);
+        title.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+        add(title, BorderLayout.NORTH);
 
-        table.addMouseListener(new MouseAdapter() {
-        	
-            @Override
-            public void mouseClicked(MouseEvent event) {
-            	
-                int row = table.rowAtPoint(event.getPoint());
-                int column = table.columnAtPoint(event.getPoint());
+        cardsPanel.setLayout(new BoxLayout(cardsPanel, BoxLayout.Y_AXIS));
+        cardsPanel.setBackground(pageBackground);
 
-                if (!SwingUtilities.isLeftMouseButton(event)
-                        || event.getClickCount() != 1
-                        || row < 0 || column < 0
-                        || table.convertColumnIndexToModel(column) != actionsColumn) {
-                	
-                    return;
-                    
-                }
+        JPanel content = new JPanel(new BorderLayout());
+        content.setBackground(pageBackground);
+        content.add(cardsPanel, BorderLayout.NORTH);
 
-                table.setRowSelectionInterval(row, row);
-                int modelRow = table.convertRowIndexToModel(row);
-                int reportId = (Integer) tableModel.getValueAt(modelRow, 0);
-
-                JPopupMenu menu = new JPopupMenu();
-                menu.add("Edit report").addActionListener(e -> editReport(reportId));
-                
-                String itemName = (String) tableModel.getValueAt(modelRow, 1);
-                menu.add("Delete report").addActionListener(e -> deleteReport(reportId, itemName));
-                
-                menu.show(table, event.getX(), event.getY());
-                
-            }
-            
-        });
-        
-        table.setFillsViewportHeight(true);
+        JScrollPane scrollPane = new JScrollPane(content);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        add(scrollPane, BorderLayout.CENTER);
 
         message = new JLabel();
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        message.setForeground(navy);
+        message.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
         add(message, BorderLayout.SOUTH);
         
+    }
+    
+    private JPanel createMyReportCard(ItemReport report) {
+    	
+        JPanel card = ReportCard.create(report);
+
+        JLabel dateLabel = new JLabel("Date: " + report.getDate());
+        dateLabel.setForeground(new Color(0x526270));
+
+        JButton actionsButton = new JButton("⋯");
+        actionsButton.setToolTipText("Report actions");
+        
+        actionsButton.getAccessibleContext().setAccessibleName(
+            "Actions for " + report.getName()
+        );
+
+        JPopupMenu menu = new JPopupMenu();
+        
+        menu.add("Edit report").addActionListener(
+            event -> editReport(report.getId())
+        );
+        
+        menu.add("Delete report").addActionListener(
+            event -> deleteReport(report.getId(), report.getName())
+        );
+
+        actionsButton.addActionListener(event -> {
+        	
+            int x = actionsButton.getWidth() - menu.getPreferredSize().width;
+            menu.show(actionsButton, x, actionsButton.getHeight());
+            
+        });
+
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        footer.add(dateLabel, BorderLayout.WEST);
+        footer.add(actionsButton, BorderLayout.EAST);
+
+        card.add(footer, BorderLayout.SOUTH);
+        return card;
     }
     
     private void editReport(int reportId) {
@@ -140,17 +156,63 @@ public class MyReportsPanel extends JPanel {
         JComboBox<ReportStatus> status = new JComboBox<>(ReportStatus.values());
         status.setSelectedItem(original.getStatus());
 
-        Object[] form = {
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setBackground(Color.WHITE);
+        form.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(0xD5DDE5)),
+            BorderFactory.createEmptyBorder(16, 20, 16, 20)
+        ));
+
+        GridBagConstraints cell = new GridBagConstraints();
+        cell.gridx = 0;
+        cell.gridy = 0;
+        cell.gridwidth = 2;
+        cell.anchor = GridBagConstraints.LINE_START;
+        cell.insets = new Insets(0, 0, 12, 0);
+
+        JLabel heading = new JLabel();
+        heading.putClientProperty("html.disable", true);
+        heading.setText(original.getName());
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 20f));
+        heading.setForeground(new Color(0x17324D));
+        form.add(heading, cell);
+
+        String[] labels = {
         		
-            "Item name", name,
-            "Description", new JScrollPane(description),
-            "Location", location,
-            "Date (YYYY-MM-DD)", date,
-            "Type", type,
-            "Category", category,
-            "Status", status
+            "Item name", "Type", "Category", "Description",
+            "Location", "Date (YYYY-MM-DD)", "Status"
             
         };
+
+        JComponent[] fields = {
+        		
+            name, type, category, new JScrollPane(description),
+            location, date, status
+            
+        };
+
+        cell.gridwidth = 1;
+        for (int i = 0; i < fields.length; i++) {
+        	
+            cell.gridy = i + 1;
+
+            JLabel label = new JLabel(labels[i]);
+            label.setLabelFor(fields[i] instanceof JScrollPane ? description : fields[i]);
+
+            cell.gridx = 0;
+            cell.weightx = 0;
+            cell.fill = GridBagConstraints.NONE;
+            cell.anchor = GridBagConstraints.FIRST_LINE_START;
+            cell.insets = new Insets(4, 0, 7, 14);
+            form.add(label, cell);
+
+            cell.gridx = 1;
+            cell.weightx = 1;
+            cell.fill = GridBagConstraints.HORIZONTAL;
+            cell.insets = new Insets(0, 0, 7, 0);
+            form.add(fields[i], cell);
+            
+        }
         
         String[] buttons = {"Save Changes", "Cancel"};
 
@@ -271,7 +333,7 @@ public class MyReportsPanel extends JPanel {
 
     public void refreshReports(int ownerId) {
     	
-        tableModel.setRowCount(0);
+        cardsPanel.removeAll();
 
         try {
         	
@@ -279,28 +341,18 @@ public class MyReportsPanel extends JPanel {
 
             for (ItemReport report : reports) {
             	
-                tableModel.addRow(new Object[] {
-                		
-                    report.getId(),
-                    report.getName(),
-                    report.getType(),
-                    report.getLocation(),
-                    report.getDate(),
-                    report.getStatus(),
-                    "..."
-                    
-                });
+                if (cardsPanel.getComponentCount() > 0) {
+                    cardsPanel.add(Box.createVerticalStrut(6));
+                }
+                
+                cardsPanel.add(createMyReportCard(report));
                 
             }
 
             if (reports.isEmpty()) {
-            	
                 message.setText("You haven't posted any reports yet.");
-                
             } else {
-            	
                 message.setText("Your reports: " + reports.size());
-                
             }
             
         } catch (IllegalStateException ex) {
@@ -309,6 +361,9 @@ public class MyReportsPanel extends JPanel {
             ex.printStackTrace();
             
         }
+
+        cardsPanel.revalidate();
+        cardsPanel.repaint();
         
     }
     

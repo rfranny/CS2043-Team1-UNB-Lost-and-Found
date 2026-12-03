@@ -1,24 +1,28 @@
 package lostandfound.ui;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
-import javax.swing.table.DefaultTableModel;
 
 import lostandfound.model.ItemCategory;
 import lostandfound.model.ItemReport;
@@ -28,15 +32,15 @@ import lostandfound.service.BrowseReportsService;
 
 public class BrowseReportsPanel extends JPanel {
 
-    private static final String ALL = "All";
+    private static final String ALL = "All types";
 
     private final BrowseReportsService service;
 
     private final JComboBox<String> typeFilter;
     private final JTextField searchField;
-    private final JComboBox<String> categoryFilter;
-    private final DefaultTableModel tableModel;
-    private final JTable reportTable;
+    private final JComboBox<ItemCategory> categoryFilter;
+    private final javax.swing.DefaultListModel<ItemReport> reportListModel = new javax.swing.DefaultListModel<>();
+    private final JList<ItemReport> reportList = new JList<>(reportListModel);
     private final JLabel browseMessage = new JLabel();
     
 
@@ -44,46 +48,116 @@ public class BrowseReportsPanel extends JPanel {
     	
         this.service = new BrowseReportsService(repository);
 
-        setLayout(new BorderLayout(5, 5));
+        Color navy = new Color(0x17324D);
+        Color pageBackground = new Color(0xF5F7FA);
+
+        setLayout(new BorderLayout(0, 10));
+        setBackground(pageBackground);
+        setBorder(BorderFactory.createEmptyBorder(14, 16, 12, 16));
 
         typeFilter = new JComboBox<>(new String[] {ALL, "Lost", "Found"});
-        searchField = new JTextField(16);
         
-        categoryFilter = new JComboBox<>();
-        categoryFilter.addItem("All Categories");
-        
-        for (ItemCategory category : ItemCategory.values()) {
-            categoryFilter.addItem(category.name());
-        }
-        
-        JButton searchButton = new JButton("Search");
-        JButton refreshButton = new JButton("Refresh");
-
-        JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        topBar.add(new JLabel("Show:"));
-        topBar.add(typeFilter);
-        topBar.add(categoryFilter);
-        JLabel searchLabel = new JLabel("Keyword:");
-        searchLabel.setLabelFor(searchField);
-        topBar.add(searchLabel);
-        topBar.add(searchField);
-        topBar.add(searchButton);
-        topBar.add(refreshButton);
-        add(topBar, BorderLayout.NORTH);
-
-        tableModel = new DefaultTableModel(new String[] {"ID", "Item Name", "Type", "Location", "Category", "Status"}, 0) {
+        searchField = new JTextField(16) {
         	
             @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
+            protected void paintComponent(java.awt.Graphics g) {
+            	
+                super.paintComponent(g);
+
+                if (getText().isEmpty()) {
+                	
+                    java.awt.Insets padding = getInsets();
+                    java.awt.FontMetrics metrics = g.getFontMetrics(getFont());
+                    int y = (getHeight() - metrics.getHeight()) / 2 + metrics.getAscent();
+
+                    g.setColor(new Color(0x667585));
+                    g.drawString("Search by keyword…", padding.left + 2, y);
+                    
+                }
+                
             }
             
         };
+        
+        categoryFilter = new JComboBox<>(ItemCategory.values());
+        categoryFilter.insertItemAt(null, 0);
+        categoryFilter.setSelectedIndex(0);
 
-        reportTable = new JTable(tableModel);
-        reportTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        reportTable.getColumnModel().getColumn(0).setMaxWidth(50);
-        add(new JScrollPane(reportTable), BorderLayout.CENTER);
+        categoryFilter.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(
+                    JList<?> list, Object value, int index,
+                    boolean isSelected, boolean cellHasFocus) {
+                return super.getListCellRendererComponent(
+                        list, value == null ? "All Categories" : value,
+                        index, isSelected, cellHasFocus);
+            }
+        });
+        
+        JButton searchButton = new JButton("Search");
+        
+        JButton refreshButton = new JButton("↻");
+        refreshButton.setFont(refreshButton.getFont().deriveFont(Font.BOLD, 16f));
+        refreshButton.setMargin(new java.awt.Insets(2, 8, 2, 8));
+        refreshButton.setToolTipText("Refresh reports");
+        refreshButton.getAccessibleContext().setAccessibleName("Refresh reports");
+
+        searchField.setToolTipText("Search by keyword");
+        searchField.getAccessibleContext().setAccessibleName("Search by keyword");
+        typeFilter.getAccessibleContext().setAccessibleName("Report type");
+        categoryFilter.getAccessibleContext().setAccessibleName("Item category");
+
+        searchButton.setBackground(new Color(0x2468A2));
+        searchButton.setForeground(Color.WHITE);
+        searchButton.setFont(searchButton.getFont().deriveFont(Font.BOLD));
+
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        controls.setOpaque(false);
+        controls.add(searchButton);
+        controls.add(typeFilter);
+        controls.add(categoryFilter);
+        controls.add(refreshButton);
+
+        JPanel topBar = new JPanel(new BorderLayout(2, 0));
+        topBar.setOpaque(false);
+        topBar.add(searchField, BorderLayout.CENTER);
+        topBar.add(controls, BorderLayout.EAST);
+        
+        JLabel heading = new JLabel("Browse Reports");
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 22f));
+        heading.setForeground(navy);
+
+        JPanel browseHeader = new JPanel(new BorderLayout(0, 8));
+        browseHeader.setOpaque(false);
+        browseHeader.add(heading, BorderLayout.NORTH);
+        browseHeader.add(topBar, BorderLayout.CENTER);
+
+        add(browseHeader, BorderLayout.NORTH);
+
+        reportList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        reportList.setBackground(pageBackground);
+        reportList.setVisibleRowCount(5);
+
+        reportList.setCellRenderer((list, report, index, selected, hasFocus) -> {
+        	
+        	JPanel card = ReportCard.create(report);
+
+            if (selected) {
+                card.setBackground(new Color(0xDCEBFA));
+            }
+
+            JPanel row = new JPanel(new BorderLayout());
+            row.setBackground(pageBackground);
+            row.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+            row.add(card, BorderLayout.CENTER);
+            return row;
+            
+        });
+
+        JScrollPane cardScroll = new JScrollPane(reportList);
+        cardScroll.setBorder(BorderFactory.createEmptyBorder());
+        cardScroll.getViewport().setBackground(pageBackground);
+        add(cardScroll, BorderLayout.CENTER);
 
         add(browseMessage, BorderLayout.SOUTH);
 
@@ -93,15 +167,19 @@ public class BrowseReportsPanel extends JPanel {
         searchField.addActionListener(e -> refreshReports());
         refreshButton.addActionListener(e -> refreshReports());
         
-        reportTable.addMouseListener(new MouseAdapter() {
+        reportList.addMouseListener(new MouseAdapter() {
         	
             @Override
             public void mouseClicked(MouseEvent event) {
             	
-                int row = reportTable.rowAtPoint(event.getPoint());
+                if (!SwingUtilities.isLeftMouseButton(event) || event.getClickCount() != 1) {
+                    return;
+                }
 
-                if (SwingUtilities.isLeftMouseButton(event) && event.getClickCount() == 1 && row >= 0) {
-                    showReportDetails(row);
+                int index = reportList.locationToIndex(event.getPoint());
+                
+                if (index >= 0 && reportList.getCellBounds(index, index).contains(event.getPoint())) {
+                    showReportDetails(reportListModel.getElementAt(index).getId());
                 }
                 
             }
@@ -123,13 +201,7 @@ public class BrowseReportsPanel extends JPanel {
 
     public void refreshReports() {
     	
-    	String selection = (String) categoryFilter.getSelectedItem();
-
-    	ItemCategory category = null;
-    	
-    	if (!"All Categories".equals(selection)) {
-    	    category = ItemCategory.valueOf(selection);
-    	}
+    	ItemCategory category = (ItemCategory) categoryFilter.getSelectedItem();
 
     	List<ItemReport> reports;
 
@@ -144,21 +216,8 @@ public class BrowseReportsPanel extends JPanel {
     	    
     	}
 
-        tableModel.setRowCount(0);
-
-        for (ItemReport report : reports) {
-        	
-            tableModel.addRow(new Object[] {
-            		
-                report.getId(),
-                report.getName(),
-                report.getType(),
-                report.getLocation(),
-                report.getCategory(),
-                report.getStatus()
-            });
-            
-        }
+    	reportListModel.clear();
+    	reportListModel.addAll(reports);
 
         browseMessage.setText(reports.isEmpty()
                 ? "No reports to show."
@@ -181,11 +240,9 @@ public class BrowseReportsPanel extends JPanel {
         return null;
         
     }
-
-    private void showReportDetails(int viewRow) {
+    
+    private void showReportDetails(int id) {
     	
-        int modelRow = reportTable.convertRowIndexToModel(viewRow);
-        int id = (Integer) tableModel.getValueAt(modelRow, 0);
         ItemReport report = service.getReport(id);
 
         if (report == null) {
@@ -200,31 +257,46 @@ public class BrowseReportsPanel extends JPanel {
                 ? "No description provided."
                 : report.getDescription();
 
+        Color navy = new Color(0x17324D);
+
+        JPanel card = new JPanel(new BorderLayout(0, 12));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(0xD7DCE2)),
+            BorderFactory.createEmptyBorder(16, 20, 16, 20)
+        ));
+
+        JLabel title = new JLabel();
+        title.putClientProperty("html.disable", true);
+        title.setText(report.getName());
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+        title.setForeground(navy);
+        card.add(title, BorderLayout.NORTH);
+
         JTextArea details = new JTextArea(10, 32);
         details.setEditable(false);
         details.setLineWrap(true);
         details.setWrapStyleWord(true);
-        
+        details.setFont(title.getFont().deriveFont(Font.PLAIN, 14f));
         details.setText(
-        		
-                report.getName() + "  ·  " + report.getStatus()
-                + "\n\nType: " + report.getType()
-                + "\nCategory: " + report.getCategory()
-                + "\nLocation: " + report.getLocation()
-                + "\nDate: " + report.getDate()
-                + "\n\nDescription:\n" + description
-                
+            "Type: " + report.getType()
+            + "\nStatus: " + report.getStatus()
+            + "\nCategory: " + report.getCategory()
+            + "\nLocation: " + report.getLocation()
+            + "\nDate: " + report.getDate()
+            + "\n\nDescription:\n" + description
         );
-        
         details.setCaretPosition(0);
 
+        JScrollPane scrollPane = new JScrollPane(details);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        card.add(scrollPane, BorderLayout.CENTER);
+
         JOptionPane.showMessageDialog(
-        		
-                this,
-                new JScrollPane(details),
-                "Report details",
-                JOptionPane.PLAIN_MESSAGE
-                
+            this,
+            card,
+            "Report details",
+            JOptionPane.PLAIN_MESSAGE
         );
         
     }
@@ -245,20 +317,14 @@ public class BrowseReportsPanel extends JPanel {
 
     private boolean selectReport(int reportId) {
     	
-        for (int row = 0; row < tableModel.getRowCount(); row++) {
+        for (int index = 0; index < reportListModel.size(); index++) {
         	
-            int id = (Integer) tableModel.getValueAt(row, 0);
+            ItemReport report = reportListModel.getElementAt(index);
 
-            if (id == reportId) {
+            if (report.getId() == reportId) {
             	
-                int viewRow = reportTable.convertRowIndexToView(row);
-                
-                if (viewRow < 0) {
-                    return false;
-                }
-
-                reportTable.setRowSelectionInterval(viewRow, viewRow);
-                reportTable.scrollRectToVisible(reportTable.getCellRect(viewRow, 0, true));
+                reportList.setSelectedIndex(index);
+                reportList.ensureIndexIsVisible(index);
                 return true;
                 
             }
